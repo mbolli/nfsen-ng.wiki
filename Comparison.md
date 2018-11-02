@@ -1,5 +1,5 @@
 # Comparison between NfSen and nfsen-ng
-The non-exhaustive table below compares the differences in terms of functionalities and features between NfSen and nfsen-ng. It should be however noted that the time and scope of this project did clearly not allow a complete replacement of the existing NfSen solution. Ideas about what should or could be done to make nfsen-ng a real alternative to NfSen are documented in the “future work and enhancements” section.
+The non-exhaustive table below compares the differences in terms of functionalities and features between NfSen and nfsen-ng. It should be however noted that the time and scope of this project did clearly not allow a complete replacement of the existing NfSen solution. Ideas about what should or could be done to make nfsen-ng a real alternative to NfSen are documented [here](https://github.com/mbolli/nfsen-ng/wiki/Future_Work).
 
 ## Feature comparison
 
