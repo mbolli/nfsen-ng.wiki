@@ -1,0 +1,133 @@
+# Installation
+
+## Option A: Docker (recommended)
+
+### Prerequisites
+
+- Docker and Docker Compose
+- nfcapd writing files to `/var/nfdump/profiles-data` (configurable)
+
+### Quick start
+
+```bash
+git clone https://github.com/mbolli/nfsen-ng
+cd nfsen-ng
+cp backend/settings/settings.php.dist backend/settings/settings.php
+# Edit settings.php — set your sources and nfcapd path
+```
+
+**Production** (port 80/443, immutable container):
+```bash
+docker-compose up -d
+```
+
+**Development** (port 8080, source mounted, instant code changes):
+```bash
+docker-compose -f docker-compose.dev.yml up -d
+```
+
+Access at `http://localhost` (prod) or `http://localhost:8080` (dev).
+
+### Docker images
+
+| | Production | Development |
+|---|---|---|
+| Compose file | `docker-compose.yml` | `docker-compose.dev.yml` |
+| Dockerfile | `Dockerfile` | `Dockerfile.dev` |
+| Source code | Baked into image | Mounted from host |
+| Dev tools | No | Yes (PHPStan, Rector, etc.) |
+| Code changes | Requires rebuild | Instant (entr watcher) |
+
+### Useful Docker commands
+
+```bash
+# Run a foreground import
+docker-compose exec nfsen php backend/cli.php -v import
+
+# Daemon status
+docker-compose exec nfsen php backend/cli.php status
+
+# Tail logs
+docker-compose logs -f nfsen
+```
+
+---
+
+## Option B: Bare-metal (Ubuntu 22.04/24.04 or Debian 11/12)
+
+> nfsen-ng requires nfcapd data already being captured. nfcapd setup is not covered here.
+
+```bash
+# As root
+
+# Add PHP 8.4 repository (Ubuntu)
+add-apt-repository -y ppa:ondrej/php
+
+# OR for Debian:
+apt install -y apt-transport-https lsb-release ca-certificates curl gpg
+echo "deb https://packages.sury.org/php/ $(lsb_release -sc) main" | tee /etc/apt/sources.list.d/php.list
+curl -fsSL https://packages.sury.org/php/apt.gpg | gpg --dearmor | tee /etc/apt/trusted.gpg.d/sury-php.gpg > /dev/null
+apt update
+
+# Install packages
+apt install git pkg-config php8.4 php8.4-dev php8.4-mbstring rrdtool librrd-dev
+
+# Install nfdump (latest from source, optional)
+apt install flex libbz2-dev bison unzip wget
+wget https://github.com/phaag/nfdump/archive/refs/tags/v1.7.6.zip
+unzip v1.7.6.zip && cd nfdump-1.7.6
+./autogen.sh && ./configure && make && make install && ldconfig
+cd ..
+
+# Install PHP extensions
+pecl install openswoole
+echo "extension=openswoole.so" > /etc/php/8.4/mods-available/openswoole.ini
+pecl install inotify
+echo "extension=inotify.so" > /etc/php/8.4/mods-available/inotify.ini
+pecl install rrd
+echo "extension=rrd.so" > /etc/php/8.4/mods-available/rrd.ini
+phpenmod openswoole inotify rrd mbstring
+
+# Install nfsen-ng
+cd /var/www
+git clone https://github.com/mbolli/nfsen-ng
+chown -R www-data:www-data nfsen-ng
+chmod +x nfsen-ng/backend/cli.php
+cd nfsen-ng
+
+# Install Composer (https://getcomposer.org/download/)
+php composer.phar install --no-dev
+
+# Copy and edit settings
+cp backend/settings/settings.php.dist backend/settings/settings.php
+vi backend/settings/settings.php
+
+# Run initial import
+sudo -u www-data php backend/cli.php -v import
+
+# Start the HTTP server (port 9000)
+sudo -u www-data php backend/app.php
+```
+
+Put Caddy in front (public port → 9000) for TLS and compression. See `Caddyfile` and `HTTP_COMPRESSION.md` in the repository.
+
+For running as a systemd service, see `systemd/README.md` in the repository.
+
+---
+
+## Troubleshooting
+
+**No data showing**
+- Verify nfcapd file structure: `<profiles-data>/<profile>/<source>/YYYY/MM/DD/nfcapd.*`
+- Run a manual import: `php backend/cli.php -v import`
+- Check RRD files exist: `ls backend/datasources/data/`
+
+**SSE not connecting**
+- Open DevTools → Network → filter `_sse` — should show a persistent connection
+- Ensure Caddy's `flush_interval -1` is set (already in the provided Caddyfile)
+
+**Rebuild all data from scratch**
+```bash
+docker-compose exec nfsen php backend/cli.php -f -p import
+# or: set NFSEN_FORCE_IMPORT=true in docker-compose.yml and restart
+```
