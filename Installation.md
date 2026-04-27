@@ -16,17 +16,46 @@ cp backend/settings/settings.php.dist backend/settings/settings.php
 # Edit settings.php — set your sources and nfcapd path
 ```
 
-**Production** (port 80/443, immutable container):
+### Deployment modes
+
+`docker-compose.yml` contains two services: **nfsen** (always started) and **caddy** (optional proxy, gated behind the `proxy` profile).
+
+#### Mode 1 — bundled Caddy (recommended for simple setups)
+
+Starts nfsen + Caddy. Caddy handles TLS (auto-HTTPS via Let's Encrypt), Brotli/zstd compression, static file serving, and security headers.
+
 ```bash
-docker-compose up -d
+docker compose --profile proxy up -d
 ```
+
+Access at `https://<your-domain>` (ports 80 and 443 are exposed).
+
+> Edit `Caddyfile.prod` to set your domain before the first start.
+
+#### Mode 2 — behind your own reverse proxy
+
+If you already run Traefik, nginx, or your own Caddy instance, skip the bundled Caddy:
+
+```bash
+docker compose up -d   # only the nfsen service starts
+```
+
+The nfsen container listens on **port 9000** (internal Docker network only). Point your existing proxy at `http://nfsen:9000` if it shares the same Docker network, or uncomment the `ports` entry in `docker-compose.yml` to expose 9000 on the host:
+
+```yaml
+# docker-compose.yml — nfsen service
+# ports:
+#   - "9000:9000"
+```
+
+Key proxy requirements:
+- Disable response buffering / set flush interval (required for SSE): `X-Accel-Buffering: no` / `proxy_buffering off` / `flush_interval -1`
+- `handle_errors 5xx { abort }` (or equivalent) so Datastar's SSE client retries on server restart
 
 **Development** (port 8080, source mounted, instant code changes):
 ```bash
 docker-compose -f docker-compose.dev.yml up -d
 ```
-
-Access at `http://localhost` (prod) or `http://localhost:8080` (dev).
 
 ### Docker images
 
