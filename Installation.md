@@ -22,7 +22,9 @@ cp backend/settings/settings.php.dist backend/settings/settings.php
 
 #### Mode 1 — bundled Caddy (recommended for simple setups)
 
-Starts nfsen + Caddy. Caddy handles TLS (auto-HTTPS via Let's Encrypt), Brotli/zstd compression, static file serving, and security headers.
+Starts nfsen + Caddy. Caddy handles TLS (auto-HTTPS via Let's Encrypt), Brotli/zstd/gzip compression of **static assets** (`/frontend/*`), static file serving, and security headers.
+
+> **Note:** Compression is applied to static assets only, not to proxied responses. SSE streams (`/_sse`) must not be compressed or buffered — doing so breaks real-time updates.
 
 ```bash
 docker compose --profile proxy up -d
@@ -51,6 +53,7 @@ The nfsen container listens on **port 9000** (internal Docker network only). Poi
 Key proxy requirements:
 - Disable response buffering / set flush interval (required for SSE): `X-Accel-Buffering: no` / `proxy_buffering off` / `flush_interval -1`
 - `handle_errors 5xx { abort }` (or equivalent) so Datastar's SSE client retries on server restart
+- **Do not enable compression for proxied responses** — only compress static assets (`/frontend/*`). Compressing SSE streams breaks real-time updates.
 
 **Development** (port 8080, source mounted, instant code changes):
 ```bash
