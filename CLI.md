@@ -1,63 +1,32 @@
-# CLI
+# Import & admin
 
-The CLI is the entry point for importing data and managing the import daemon.
+nfsen-ng embeds the import daemon inside `backend/app.php`. There is no separate CLI binary.
 
-## Usage
+## Admin panel (web UI)
 
-```bash
-php backend/cli.php [options] <command>
-```
+The **Admin** tab in the web UI exposes all import controls:
 
-Inside Docker:
-```bash
-docker-compose exec nfsen php backend/cli.php [options] <command>
-```
+| Action | When to use |
+|--------|-------------|
+| **Initial Import** | First-time setup — scans all nfcapd files and populates the database |
+| **Force Rescan** | Rebuilds the database from scratch (e.g. after changing `NFSEN_IMPORT_YEARS`) |
 
-## Commands
+## Environment variable controls
 
-| Command | Description |
-|---------|-------------|
-| `import` | Import existing nfcapd files into RRD |
-| `start` | Start the inotify-based import daemon |
-| `stop` | Stop the daemon |
-| `status` | Show daemon PID and status |
+| Variable | Effect |
+|----------|--------|
+| `NFSEN_FORCE_IMPORT=true` | Wipes the database and reimports on next start |
+| `NFSEN_SKIP_INITIAL_IMPORT=true` | Skips the gap-fill on start (useful with shared databases) |
+| `NFSEN_SKIP_DAEMON=true` | Disables the embedded import daemon entirely |
+| `NFSEN_IMPORT_VERBOSE=true` | Logs each file being processed |
 
-## Options (for `import`)
+## Gap-fill on startup
 
-| Flag | Description |
-|------|-------------|
-| `-v` | Verbose output — shows each file being processed |
-| `-p` | Import port-level data (creates per-port RRD files; slower) |
-| `-ps` | Import port-per-source data (even more granular; slowest) |
-| `-f` | Force fresh import — deletes all existing RRD files first |
+On every start, `app.php` automatically imports any nfcapd files written while the server was offline (gap-fill). Disable with `NFSEN_SKIP_INITIAL_IMPORT=true` if you share a database between containers.
 
-## Examples
+## Daemon
 
-```bash
-# Standard import (sources only)
-php backend/cli.php -v import
-
-# Full import including port statistics
-php backend/cli.php -v -p import
-
-# Force complete rebuild from scratch
-php backend/cli.php -f -p import
-
-# Start the daemon (watches for new nfcapd files via inotify)
-php backend/cli.php start
-
-# Check daemon status
-php backend/cli.php status
-
-# Stop the daemon
-php backend/cli.php stop
-```
-
-## Daemon as a systemd service
-
-Pre-built unit files are in `systemd/` in the repository. See `systemd/README.md` for installation instructions.
-
-For Docker-based deployments, use `nfsen-ng-docker.service`.
+The import daemon runs as a coroutine inside `app.php`. It uses inotify to watch for new nfcapd files and processes them in real-time. Status is visible in the **Health** tab and the footer status indicator.
 
 ## Logs
 
@@ -68,7 +37,8 @@ nfsen-ng logs to syslog with the `nfsen-ng:` prefix:
 journalctl -t nfsen-ng -f
 
 # Docker
-docker-compose logs -f nfsen
+docker compose -f deploy/docker-compose.yml logs -f nfsen
 ```
 
-Adjust verbosity via `NFSEN_LOG_LEVEL` env var or `log.priority` in `settings.php`.
+Verbosity is controlled by `NFSEN_LOG_LEVEL` (default: `WARNING`).
+

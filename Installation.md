@@ -141,9 +141,57 @@ sudo -u www-data php backend/cli.php -v import
 sudo -u www-data php backend/app.php
 ```
 
-Put Caddy in front (public port → 9000) for TLS and compression. See `Caddyfile` and `HTTP_COMPRESSION.md` in the repository.
+Put Caddy in front (public port → 9000) for TLS and compression. The provided `Caddyfile` is ready to use. See [[Architecture#compression-strategy]] for details on how static vs dynamic content compression is split between Caddy and php-via.
 
-For running as a systemd service, see `systemd/README.md` in the repository.
+For running as a systemd service, see the **Systemd service** section below.
+
+---
+
+## Systemd service
+
+Pre-built unit files are in `deploy/systemd/`.
+
+| File | Purpose |
+|---|---|
+| `nfsen-ng-docker.service` | Run nfsen-ng via Docker Compose (recommended) |
+| `nfsen-ng.service` | Run nfsen-ng directly on bare metal |
+| `nfcapd.service` | NetFlow capture daemon |
+| `softflowd.service` | Software NetFlow exporter (testing / dev) |
+
+### Docker
+
+```bash
+# Adjust path if your clone is not at /var/www/nfsen-ng:
+sed -i 's|/var/www/nfsen-ng|/your/path|g' deploy/systemd/nfsen-ng-docker.service
+
+sudo cp deploy/systemd/nfsen-ng-docker.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now nfsen-ng-docker.service
+```
+
+### Bare-metal
+
+```bash
+sed -i 's|/var/www/nfsen-ng|/your/path|g' deploy/systemd/nfsen-ng.service
+
+sudo cp deploy/systemd/nfsen-ng.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now nfsen-ng.service
+```
+
+### nfcapd + softflowd (capture on the same host)
+
+```bash
+# Edit softflowd.service to use your actual interface (replace eth0):
+sed -i 's/eth0/YOUR_INTERFACE/g' deploy/systemd/softflowd.service
+
+sudo cp deploy/systemd/nfcapd.service deploy/systemd/softflowd.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now nfcapd.service softflowd.service
+
+# After ~5 min nfcapd will rotate a file:
+ls /var/nfdump/profiles-data/live/all/
+```
 
 ---
 

@@ -1,8 +1,7 @@
 * [[Home]]
 * [[Installation]]
 * [[Configuration]]
-* [[CLI]]
+* [[Import & admin|CLI]]
 * [[Architecture]]
 * [[VictoriaMetrics]]
 * [[Upgrading-from-v0]]
-* GUI

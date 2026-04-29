@@ -46,20 +46,42 @@ NFSEN_DB=VictoriaMetrics
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `VICTORIA_METRICS_URL` | `http://victoriametrics:8428` | VictoriaMetrics base URL |
-| `VICTORIA_METRICS_RETENTION` | `3y` | Data retention period |
+| `NFSEN_DATASOURCE` | `RRD` | Set to `VictoriaMetrics` to activate |
+| `VM_HOST` | `victoriametrics` | VictoriaMetrics hostname |
+| `VM_PORT` | `8428` | VictoriaMetrics HTTP port |
+| `NFSEN_IMPORT_YEARS` | `3` | Lookback window for queries and import |
 
 ### 4. Import
 
+Use **Admin panel → Initial Import** (web UI) for a fresh install, or **Force Rescan** to rebuild from scratch.
+
+Alternatively, set the env var on start:
 ```bash
-docker-compose exec nfsen php backend/cli.php -p import
+NFSEN_FORCE_IMPORT=true docker compose -f deploy/docker-compose.yml up -d
 ```
+
+## Data model
+
+Metrics are stored with Prometheus-style labels:
+
+```
+nfsen_flows{source="gw",port=""}            12345  # aggregate total (no port label)
+nfsen_flows{source="gw",port="80"}          4321   # port-specific
+nfsen_flows_tcp{source="gw",port=""}        8000   # TCP only
+nfsen_bytes{source="gw",port=""}            9876543
+nfsen_packets{source="gw",port=""}          67890
+```
+
+**Label conventions:**
+- `source` — source name (e.g. `gw`, `router`)
+- `port` — port number string; absent (`port=""`) on aggregate totals
+- Metric suffix `_tcp`, `_udp`, `_icmp`, `_other` — per-protocol variants
+
+> **Note:** The aggregate total (no port label) is queried with `port=""` in PromQL/MetricsQL, which selects series where the label is absent. This prevents port-specific sparse series from shadowing the dense aggregate.
 
 ## Real-time updates
 
-VictoriaMetrics is a remote database, not a file. nfsen-ng polls it periodically via `VictoriaMetricsWatcher.php` to detect new data and trigger SSE broadcasts. Default poll interval: 5 seconds.
-
-Unlike the RRD/inotify path, there is a small inherent delay between a new nfcapd file being processed and the graph updating.
+With RRD, inotify detects file changes directly. VictoriaMetrics is a remote database, so nfsen-ng uses a different trigger: the import daemon (embedded in `app.php`) broadcasts `rrd:live` after each successful write, which pushes a graph re-render to all SSE clients. No polling is needed.
 
 ## Migrating from RRD
 

@@ -85,7 +85,7 @@ Full historical import: `php backend/cli.php -v import`
 | Dynamic PHP / SSE renders | php-via (OpenSwoole + `ext-brotli`) |
 | Static files `/frontend/*` | Caddy (`encode br zstd gzip`) |
 
-See [HTTP_COMPRESSION.md](https://github.com/mbolli/nfsen-ng/blob/v1/HTTP_COMPRESSION.md) in the repository for the detailed rationale.
+See the **Compression strategy** section below for the detailed rationale.
 
 ## File structure
 

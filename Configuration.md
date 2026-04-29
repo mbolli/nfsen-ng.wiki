@@ -28,34 +28,67 @@ Key options:
 
 All settings can be overridden via environment variables — the recommended approach for Docker deployments.
 
+### Sources & data
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFSEN_SOURCES` | _(none)_ | Comma-separated source names, e.g. `gw1,router` |
+| `NFSEN_PORTS` | _(none)_ | Comma-separated port numbers to track, e.g. `80,443,22` |
+| `NFSEN_FILTERS` | _(none)_ | JSON array of nfdump filter presets, e.g. `["proto tcp","dst port 80"]` |
+
+> When `settings.php` is present, `NFSEN_SOURCES`, `NFSEN_PORTS`, and `NFSEN_FILTERS` are ignored. A warning is logged if both are set.
+
 ### Core
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `NFSEN_SETTINGS_FILE` | `backend/settings/settings.php` | Path to a custom settings file |
+| `NFSEN_DATASOURCE` | `RRD` | Datasource: `RRD` or `VictoriaMetrics` |
+| `NFSEN_LOG_LEVEL` | `WARNING` | Syslog level: `DEBUG`, `INFO`, `NOTICE`, `WARNING`, `ERR` |
+
+### nfdump / nfcapd paths
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFSEN_NFDUMP_BINARY` | `/usr/bin/nfdump` | Path to nfdump binary |
+| `NFSEN_NFDUMP_PROFILES` | `/var/nfdump/profiles-data` | Root path to nfcapd data files |
+| `NFSEN_NFDUMP_PROFILE` | `live` | Profile subfolder name |
+| `NFSEN_NFDUMP_MAX_PROCESSES` | `1` | Max concurrent nfdump processes |
 
 ### Import
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `NFSEN_FORCE_IMPORT` | `false` | Delete all RRD files and reimport from scratch |
-| `NFSEN_IMPORT_VERBOSE` | `false` | Verbose import output (equivalent to `-v`) |
-| `NFSEN_SKIP_INITIAL_IMPORT` | `false` | Skip import on container start |
+| `NFSEN_FORCE_IMPORT` | `false` | Delete all data and reimport from scratch on next start |
+| `NFSEN_IMPORT_VERBOSE` | `false` | Verbose import output |
+| `NFSEN_SKIP_INITIAL_IMPORT` | `false` | Skip gap-fill import on container start |
 | `NFSEN_IMPORT_YEARS` | `3` | Years of history to import; also sets RRD structure size |
+| `NFSEN_SKIP_DAEMON` | `false` | Disable the embedded import daemon entirely |
 
-> Changing `NFSEN_IMPORT_YEARS` requires `NFSEN_FORCE_IMPORT=true` to recreate the RRD structure.
+> Changing `NFSEN_IMPORT_YEARS` after initial import requires `NFSEN_FORCE_IMPORT=true` to recreate the RRD structure.
+
+### RRD storage
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFSEN_RRD_PATH` | `backend/datasources/data` | Path to store RRD files (override for a separate volume) |
+
+### VictoriaMetrics
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `VM_HOST` | `victoriametrics` | VictoriaMetrics hostname |
+| `VM_PORT` | `8428` | VictoriaMetrics port |
+
+See [[VictoriaMetrics]] for the full setup guide.
 
 ### OpenSwoole server
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SWOOLE_WORKER_NUM` | `4` | Worker processes (match CPU core count) |
-| `SWOOLE_MAX_REQUEST` | `10000` | Requests per worker before restart |
+| `SWOOLE_WORKER_NUM` | `1` | Worker processes (match CPU core count for CPU-bound workloads) |
+| `SWOOLE_MAX_REQUEST` | `0` | Requests per worker before restart (`0` = unlimited, correct for SSE servers) |
 | `SWOOLE_MAX_COROUTINE` | `10000` | Max concurrent SSE connections |
-
-### VictoriaMetrics
-
-See [[VictoriaMetrics]] for the full variable list.
 
 ## nfcapd setup
 
