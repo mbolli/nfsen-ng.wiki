@@ -76,7 +76,7 @@ nfcapd file closed (rotates every 5 min)
                     └── broadcast('rrd:live') → all SSE clients re-render
 ```
 
-Full historical import: `php backend/cli.php -v import`
+Full historical import: use **Admin panel → Initial Import** in the web UI.
 
 ## Compression strategy
 
@@ -85,15 +85,15 @@ Full historical import: `php backend/cli.php -v import`
 | Dynamic PHP / SSE renders | php-via (OpenSwoole + `ext-brotli`) |
 | Static files `/frontend/*` | Caddy (`encode br zstd gzip`) |
 
-See the **Compression strategy** section below for the detailed rationale.
+php-via compresses dynamic responses before they leave OpenSwoole, negotiating `br` → `gzip` via `Accept-Encoding`. Static files under `/frontend/*` are served directly by Caddy's `file_server` and never reach OpenSwoole, so Caddy applies its own `encode` directive there.
+
+SSE streams (`/_sse`) must **not** be compressed or buffered by the proxy — doing so breaks real-time updates. The provided `Caddyfile` already sets `flush_interval -1` and omits compression for proxied responses.
 
 ## File structure
 
 ```
 backend/
-  app.php               ← Entry point: signals, actions, views
-  server.php            ← OpenSwoole bootstrap
-  cli.php               ← Import + daemon control
+  app.php               ← Entry point: signals, actions, views, embedded daemon
   common/               ← Config, Import, ImportDaemon, Table, Misc
   datasources/          ← Rrd.php (default), VictoriaMetrics.php
   processor/Nfdump.php  ← Wraps nfdump binary
