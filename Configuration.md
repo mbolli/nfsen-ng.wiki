@@ -54,6 +54,7 @@ All settings can be overridden via environment variables — the recommended app
 | `NFSEN_NFDUMP_PROFILES` | `/var/nfdump/profiles-data` | Root path to nfcapd data files |
 | `NFSEN_NFDUMP_PROFILE` | `live` | Profile subfolder name |
 | `NFSEN_NFDUMP_MAX_PROCESSES` | `1` | Max concurrent nfdump processes |
+| `NFSEN_MAX_STATS_WINDOW` | `0` (unlimited) | Maximum time window in **seconds** for Statistics queries. Queries spanning a wider range are silently clamped to this value (keeping the end time). Set to e.g. `604800` (7 days) to protect against runaway aggregation queries. `0` disables the cap. Can also be set via `general.max_stats_window` in `settings.php`. |
 
 ### Import
 
