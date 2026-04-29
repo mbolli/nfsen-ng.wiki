@@ -119,8 +119,8 @@ apt install git pkg-config php8.4 php8.4-dev php8.4-mbstring rrdtool librrd-dev
 
 # Install nfdump (latest from source, optional)
 apt install flex libbz2-dev bison unzip wget
-wget https://github.com/phaag/nfdump/archive/refs/tags/v1.7.6.zip
-unzip v1.7.6.zip && cd nfdump-1.7.6
+wget https://github.com/phaag/nfdump/archive/refs/tags/v1.7.8.zip
+unzip v1.7.8.zip && cd nfdump-1.7.8
 ./autogen.sh && ./configure && make && make install && ldconfig
 cd ..
 
