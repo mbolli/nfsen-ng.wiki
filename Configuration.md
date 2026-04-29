@@ -108,3 +108,54 @@ nfcapd -z -S 1 -T all -l /var/nfdump/profiles-data/live/<source> -p <port>
 | `-p` | Listening UDP port |
 
 Systemd unit files for nfcapd and softflowd are in the `systemd/` directory of the repository.
+
+## RRD Data Retention
+
+> **RRD files are independent from nfcapd files.** Deleting old nfcapd capture files does not affect RRD graphs — and vice versa.
+
+### How RRD data is stored
+
+nfsen-ng creates one fixed-size `.rrd` file per source (and one per tracked port, per source). The file size is determined at creation time and never grows. Each file stores four resolution levels:
+
+| Resolution | Retention |
+|------------|-----------|
+| 5-minute samples | 45 days |
+| 30-minute samples | 90 days |
+| 2-hour samples | 1 year |
+| 1-day samples | `NFSEN_IMPORT_YEARS` years (default: 3) |
+
+Only the daily-sample archive depth changes when you adjust `NFSEN_IMPORT_YEARS`. The finer resolutions are always fixed.
+
+### Disk space
+
+RRD files are very space-efficient because they are circular buffers of fixed size. A rough estimate per source with default settings (3 years):
+
+- ~100 KB per source (aggregate totals)
+- ~50 KB per tracked port per source
+
+10 sources × 5 ports = ~600 KB total. Even with 20 years of retention, a full set of RRD files stays well under 5 MB.
+
+### Changing retention depth
+
+`NFSEN_IMPORT_YEARS` controls both:
+1. How far back historical nfcapd files are processed during import
+2. The size of the daily-sample RRA in the RRD structure
+
+**Changing `NFSEN_IMPORT_YEARS` after initial import requires recreating the RRD files.** The server will detect the mismatch on startup and log a warning. Use **Admin panel → Force Rescan** (or set `NFSEN_FORCE_IMPORT=true`) to wipe and rebuild.
+
+```yaml
+# docker-compose.yml
+environment:
+  - NFSEN_IMPORT_YEARS=5        # store 5 years of daily graph data
+  - NFSEN_FORCE_IMPORT=true     # recreate RRD structure (remove after first run)
+```
+
+### RRD vs nfcapd files
+
+| | RRD (`.rrd`) | nfcapd (`.nfcapd.*`) |
+|--|--|--|
+| **Purpose** | Graph data (flows/packets/bytes counters) | Raw flow records for Flows and Statistics queries |
+| **Size** | Fixed — set at creation | Grows with traffic volume |
+| **Deleted when nfcapd files removed?** | **No** — RRDs are independent | — |
+| **Flows/Stats work without nfcapd files?** | — | **No** — nfdump reads them directly |
+| **Configurable retention** | `NFSEN_IMPORT_YEARS` | Manage separately (e.g. cron + `find -mtime`) |
