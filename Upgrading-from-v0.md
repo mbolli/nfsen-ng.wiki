@@ -24,7 +24,7 @@ v1 is a major rewrite. It is not backwards-compatible with v0, but the underlyin
 ### Backend
 
 - Entry point is now `backend/app.php` (OpenSwoole server), not a traditional web server document root
-- `backend/cli.php` interface is unchanged
+- The `cli.php` interface has been removed — use **Admin panel → Initial Import / Force Rescan** instead
 - Settings file format is unchanged — copy your existing `settings.php` as-is
 
 ### Docker

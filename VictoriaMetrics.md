@@ -87,7 +87,7 @@ With RRD, inotify detects file changes directly. VictoriaMetrics is a remote dat
 
 1. nfcapd files are still required — VictoriaMetrics is just a different storage backend
 2. Change `general.db` to `VictoriaMetrics` in settings
-3. Run a full import: `php backend/cli.php -p import`
+3. Run a full import: use **Admin panel → Force Rescan** in the web UI
 4. Existing RRD files are unaffected — remove `backend/datasources/data/*.rrd` after verifying VM data is complete
 
 > **Rolling back:** change `general.db` back to `Rrd`. RRD files are not touched by VM writes.

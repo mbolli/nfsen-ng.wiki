@@ -73,14 +73,8 @@ docker-compose -f docker-compose.dev.yml up -d
 ### Useful Docker commands
 
 ```bash
-# Run a foreground import
-docker-compose exec nfsen php backend/cli.php -v import
-
-# Daemon status
-docker-compose exec nfsen php backend/cli.php status
-
 # Tail logs
-docker-compose logs -f nfsen
+docker compose -f deploy/docker-compose.yml logs -f nfsen
 ```
 
 ---
@@ -124,7 +118,6 @@ phpenmod openswoole inotify rrd mbstring
 cd /var/www
 git clone https://github.com/mbolli/nfsen-ng
 chown -R www-data:www-data nfsen-ng
-chmod +x nfsen-ng/backend/cli.php
 cd nfsen-ng
 
 # Install Composer (https://getcomposer.org/download/)
@@ -134,10 +127,8 @@ php composer.phar install --no-dev
 cp backend/settings/settings.php.dist backend/settings/settings.php
 vi backend/settings/settings.php
 
-# Run initial import
-sudo -u www-data php backend/cli.php -v import
-
 # Start the HTTP server (port 9000)
+# On first start, use Admin panel → Initial Import in the web UI to populate the database.
 sudo -u www-data php backend/app.php
 ```
 
@@ -199,7 +190,7 @@ ls /var/nfdump/profiles-data/live/all/
 
 **No data showing**
 - Verify nfcapd file structure: `<profiles-data>/<profile>/<source>/YYYY/MM/DD/nfcapd.*`
-- Run a manual import: `php backend/cli.php -v import`
+- Use **Admin panel → Initial Import** in the web UI to trigger a manual import
 - Check RRD files exist: `ls backend/datasources/data/`
 
 **SSE not connecting**
@@ -207,7 +198,5 @@ ls /var/nfdump/profiles-data/live/all/
 - Ensure Caddy's `flush_interval -1` is set (already in the provided Caddyfile)
 
 **Rebuild all data from scratch**
-```bash
-docker-compose exec nfsen php backend/cli.php -f -p import
-# or: set NFSEN_FORCE_IMPORT=true in docker-compose.yml and restart
-```
+
+Use **Admin panel → Force Rescan** in the web UI, or set `NFSEN_FORCE_IMPORT=true` in your compose file and restart.
