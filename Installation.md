@@ -81,7 +81,26 @@ docker compose -f deploy/docker-compose.yml logs -f nfsen
 
 ## Option B: Bare-metal (Ubuntu 22.04/24.04 or Debian 11/12)
 
-> nfsen-ng requires nfcapd data already being captured. nfcapd setup is not covered here.
+> nfsen-ng requires nfcapd to already be capturing NetFlow data.
+
+### nfcapd setup
+
+nfsen-ng expects nfcapd files in the `-S 1` subdirectory layout (`YYYY/MM/DD/`). Use the following invocation for nfdump ≥ 1.7.x:
+
+```bash
+nfcapd -z=lz4 -S 1 -w /var/nfdump/profiles-data/live/<source> -p <port>
+```
+
+| Flag | Meaning |
+|------|---------|
+| `-z=lz4` | Compress capture files (also `-z=lzo`, `-z=zstd`). The legacy bare `-z` is removed in nfdump 1.8.x — use the explicit `=<algo>` form. |
+| `-S 1` | Use `YYYY/MM/DD/` subdirectory structure. **Required** for nfsen-ng to locate files. |
+| `-w <path>` | Output directory. Must be `<NFSEN_NFDUMP_PROFILES>/<profile>/<source>`. |
+| `-p <port>` | UDP listen port (e.g. `9995`). |
+| `-T all` | Capture all flow extensions (recommended). |
+| `-D` | Daemonize. |
+
+See `man nfcapd` for the full option list. The provided `deploy/systemd/nfcapd.service` unit is ready to use.
 
 ```bash
 # As root
@@ -176,6 +195,7 @@ sudo systemctl enable --now nfsen-ng.service
 # Edit softflowd.service to use your actual interface (replace eth0):
 sed -i 's/eth0/YOUR_INTERFACE/g' deploy/systemd/softflowd.service
 
+# nfcapd.service uses -z=lz4 -S 1 (required for nfsen-ng).
 sudo cp deploy/systemd/nfcapd.service deploy/systemd/softflowd.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now nfcapd.service softflowd.service
