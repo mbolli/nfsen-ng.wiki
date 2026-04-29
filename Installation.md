@@ -115,7 +115,7 @@ curl -fsSL https://packages.sury.org/php/apt.gpg | gpg --dearmor | tee /etc/apt/
 apt update
 
 # Install packages
-apt install git pkg-config php8.4 php8.4-dev php8.4-mbstring rrdtool librrd-dev
+apt install git pkg-config php8.4 php8.4-dev php8.4-xml php8.4-mbstring rrdtool librrd-dev
 
 # Install nfdump (latest from source, optional)
 apt install flex libbz2-dev bison unzip wget
