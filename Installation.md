@@ -213,6 +213,19 @@ ls /var/nfdump/profiles-data/live/all/
 - Use **Admin panel → Initial Import** in the web UI to trigger a manual import
 - Check RRD files exist: `ls backend/datasources/data/`
 
+**nfdump warnings: `appendix offset error` or `read() error … Success`**
+
+These appear in the Statistics or Flows warning toast when nfdump reads a truncated nfcapd file — typically caused by nfcapd being killed mid-write (container restart, OOM, power loss). nfdump still processes all other files in the range; no data is silently lost.
+
+To identify and remove corrupt files:
+
+```bash
+docker exec nfsen-ng sh -c 'find /data/nfsen-ng/live -name "nfcapd.*" | \
+  xargs -P4 -I{} sh -c "nfdump -r {} -c 1 -q 2>&1 | grep -q error && echo {}"'
+```
+
+Then delete the files listed. The already-imported RRD/VictoriaMetrics data is unaffected.
+
 **SSE not connecting**
 - Open DevTools → Network → filter `_sse` — should show a persistent connection
 - Ensure Caddy's `flush_interval -1` is set (already in the provided Caddyfile)
