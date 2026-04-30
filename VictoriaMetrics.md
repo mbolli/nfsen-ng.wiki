@@ -39,7 +39,7 @@ return [
 
 Or via environment variable:
 ```bash
-NFSEN_DB=VictoriaMetrics
+NFSEN_DATASOURCE=VictoriaMetrics
 ```
 
 ### 3. Environment variables
@@ -91,3 +91,22 @@ With RRD, inotify detects file changes directly. VictoriaMetrics is a remote dat
 4. Existing RRD files are unaffected — remove `backend/datasources/data/*.rrd` after verifying VM data is complete
 
 > **Rolling back:** change `general.db` back to `Rrd`. RRD files are not touched by VM writes.
+
+## Seeding demo / development data
+
+The `scripts/seed_vm_data.php` script pushes realistic synthetic NetFlow data into VictoriaMetrics — useful for screenshots, demos, or testing without a live nfcapd source.
+
+```bash
+php scripts/seed_vm_data.php [--host=localhost] [--port=8428] [--source=all] [--days=90]
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--host` | `localhost` | VictoriaMetrics hostname (also `VM_HOST` env var) |
+| `--port` | `8428` | VictoriaMetrics port (also `VM_PORT` env var) |
+| `--source` | `all` | Source name to write (must match a name in `NFSEN_SOURCES`) |
+| `--days` | `90` | Number of days of history to generate |
+
+The script generates diurnal traffic with a realistic protocol mix (TCP 63%, UDP 22%, ICMP 4%, Other 11%), weekend dips, and Gaussian noise — matching the metric names and label format that `VictoriaMetrics::write()` produces, so the output is immediately visible in the nfsen-ng graphs.
+
+> **Warning:** Only use this against a development or demo VictoriaMetrics instance — it will write up to ~25 000 fake flow events per 5-minute interval.

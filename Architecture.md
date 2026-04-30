@@ -61,7 +61,8 @@ No page navigation occurs. The server pushes a full HTML re-render over SSE; Dat
 
 `backend/datasources/Rrd.php` wraps RRDtool via the `rrd` PHP extension:
 
-- One `.rrd` file per source (plus per-port files if port tracking is enabled)
+- One `.rrd` file per source (plus per-port files if port tracking is enabled), stored under `backend/datasources/data/{profile}/`
+- A `.first` sidecar file (`source.rrd.first`) is written on the first successful data point and records the true start of available data. `date_boundaries()` reads this sidecar rather than `rrd_first()` (which returns the RRD creation time, not the first real data point).
 - RRA archives: 5-min, 30-min, 2-hour, 1-day consolidation
 - Retention controlled by `NFSEN_IMPORT_YEARS` (default: 3 years)
 - inotify watches the nfcapd data directory for new files, triggering incremental imports
