@@ -42,3 +42,30 @@ docker compose -f deploy/docker-compose.yml logs -f nfsen
 
 Verbosity is controlled by `NFSEN_LOG_LEVEL` (default: `WARNING`).
 
+## Seeding demo / development data
+
+Two scripts are provided to seed synthetic NetFlow data without a live nfcapd source — useful for demos, screenshots, and CI.
+
+### RRD
+
+```bash
+# Run from inside the container (nfcapd directories must exist)
+docker compose exec nfsen php scripts/seed_rrd_data.php [--source=all] [--profile=live] [--days=90]
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--source` | first entry in `NFSEN_SOURCES` | Source name to write |
+| `--profile` | `NFSEN_NFDUMP_PROFILE` (`live`) | Profile subdirectory |
+| `--days` | `90` | Number of days of history to generate |
+
+Uses `Rrd::write()` directly via `Config::initialize()` — the RRD structure is identical to real imported data.
+
+### VictoriaMetrics
+
+```bash
+php scripts/seed_vm_data.php [--host=localhost] [--port=8428] [--source=all] [--days=90]
+```
+
+See [[VictoriaMetrics]] for full details.
+

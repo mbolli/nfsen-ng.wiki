@@ -94,7 +94,7 @@ With RRD, inotify detects file changes directly. VictoriaMetrics is a remote dat
 
 ## Seeding demo / development data
 
-The `scripts/seed_vm_data.php` script pushes realistic synthetic NetFlow data into VictoriaMetrics — useful for screenshots, demos, or testing without a live nfcapd source.
+The `scripts/seed_vm_data.php` script pushes realistic synthetic NetFlow data into VictoriaMetrics — useful for screenshots, demos, or testing without a live nfcapd source. An equivalent script for RRD is available at `scripts/seed_rrd_data.php` (see [[CLI]]).
 
 ```bash
 php scripts/seed_vm_data.php [--host=localhost] [--port=8428] [--source=all] [--days=90]
