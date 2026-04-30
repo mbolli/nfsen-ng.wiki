@@ -83,6 +83,26 @@ All settings can be overridden via environment variables — the recommended app
 
 See [[VictoriaMetrics]] for the full setup guide.
 
+### IP lookup / NetBox
+
+nfsen-ng can enrich IP addresses in the Flows view with metadata from a [NetBox](https://netboxlabs.com/) IPAM instance. When configured, clicking an IP address opens a modal that shows the address's description, tenant, VRF, role, and status from NetBox. Only private/RFC1918 addresses are looked up; public IPs are skipped.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFSEN_NETBOX_URL` | _(empty)_ | Base URL of your NetBox instance, e.g. `https://netbox.example.com` |
+| `NFSEN_NETBOX_TOKEN` | _(empty)_ | NetBox API token with read access to `/api/ipam/ip-addresses/` |
+
+Both can also be set via `settings.php`:
+
+```php
+'general' => [
+    'netbox_url'   => 'https://netbox.example.com',
+    'netbox_token' => 'your-token-here',
+],
+```
+
+NetBox lookup is disabled when either value is empty.
+
 ### OpenSwoole server
 
 | Variable | Default | Description |
