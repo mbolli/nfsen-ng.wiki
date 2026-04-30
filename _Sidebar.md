@@ -1,6 +1,7 @@
 * [[Home]]
 * [[Installation]]
 * [[Configuration]]
+* [[Profiles]]
 * [[Import & admin|CLI]]
 * [[Architecture]]
 * [[VictoriaMetrics]]
