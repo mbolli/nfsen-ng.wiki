@@ -151,7 +151,16 @@ vi backend/settings/settings.php
 sudo -u www-data php backend/app.php
 ```
 
-Put Caddy in front (public port → 9000) for TLS and compression. The provided `Caddyfile` is ready to use. See [[Architecture#compression-strategy]] for details on how static vs dynamic content compression is split between Caddy and php-via.
+Put Caddy in front (public port → 9000) for TLS and compression. The provided `deploy/Caddyfile` is a good starting point, but you **must** update the static-file root path to match your installation directory:
+
+```bash
+# Replace /var/www/html/nfsen-ng with the actual clone location (e.g. /var/www/nfsen-ng)
+sed -i 's|/var/www/html/nfsen-ng|/var/www/nfsen-ng|g' deploy/Caddyfile
+```
+
+Then copy it to `/etc/caddy/Caddyfile` (or wherever Caddy reads its config) and reload. The `root *` path in the `handle /frontend/*` block must point to the directory that **contains** the `frontend/` folder — without this, Caddy returns 404 for all CSS and JS files.
+
+See [[Architecture#compression-strategy]] for details on how static vs dynamic content compression is split between Caddy and php-via.
 
 For running as a systemd service, see the **Systemd service** section below.
 
