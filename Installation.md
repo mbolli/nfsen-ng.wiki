@@ -9,12 +9,20 @@
 
 ### Quick start
 
+No clone needed — just grab the compose file:
+
 ```bash
-git clone https://github.com/mbolli/nfsen-ng
-cd nfsen-ng
-cp backend/settings/settings.php.dist backend/settings/settings.php
-# Edit settings.php — set your sources and nfcapd path
+curl -O https://raw.githubusercontent.com/mbolli/nfsen-ng/master/deploy/docker-compose.yml
 ```
+
+Edit `docker-compose.yml` to set at minimum `NFSEN_SOURCES` and `NFSEN_NFDUMP_PROFILES`, then start (see [Deployment modes](#deployment-modes) below).
+
+> **Using a `settings.php`?** If you need advanced configuration (custom filters, many sources), copy `backend/settings/settings.php.dist` to `backend/settings/settings.php`, edit it, and mount it into the container:
+> ```yaml
+> volumes:
+>   - ./settings.php:/var/www/html/nfsen-ng/backend/settings/settings.php:ro
+> ```
+> For most setups the environment variables in `docker-compose.yml` are sufficient — no settings file needed.
 
 ### Deployment modes
 
@@ -64,11 +72,15 @@ docker-compose -f docker-compose.dev.yml up -d
 
 | | Production | Development |
 |---|---|---|
+| GHCR image | `ghcr.io/mbolli/nfsen-ng:latest` | — |
+| Caddy image | `ghcr.io/mbolli/nfsen-ng-caddy:latest` | — |
 | Compose file | `docker-compose.yml` | `docker-compose.dev.yml` |
 | Dockerfile | `Dockerfile` | `Dockerfile.dev` |
 | Source code | Baked into image | Mounted from host |
 | Dev tools | No | Yes (PHPStan, Rector, etc.) |
 | Code changes | Requires rebuild | Instant (entr watcher) |
+
+Available tags: `latest` (stable release), `edge` (latest master build), and semver tags `x.y.z` / `x.y` / `x`.
 
 ### Useful Docker commands
 
