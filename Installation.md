@@ -112,6 +112,8 @@ nfcapd -z=lz4 -S 1 -w /var/nfdump/profiles-data/live/<source> -p <port>
 | `-T all` | Capture all flow extensions (recommended). |
 | `-D` | Daemonize. |
 
+> **Timezone:** nfcapd names files using the system's local time. If nfsen-ng is then run in a Docker container at `TZ=UTC`, set `NFCAPD_TZ` in the compose file (or as an environment variable for the bare-metal process) to the host's timezone — e.g. `NFCAPD_TZ=Europe/Berlin`. This ensures nfsen-ng parses capture filenames with the correct timezone offset so RRD data and chart timestamps are accurate.
+
 See `man nfcapd` for the full option list. The provided `deploy/systemd/nfcapd.service` unit is ready to use.
 
 ```bash

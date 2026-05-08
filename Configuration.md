@@ -54,6 +54,7 @@ All settings can be overridden via environment variables — the recommended app
 | `NFSEN_NFDUMP_PROFILES` | `/var/nfdump/profiles-data` | Root path to nfcapd data files |
 | `NFSEN_NFDUMP_PROFILE` | `live` | Profile subfolder name |
 | `NFSEN_NFDUMP_MAX_PROCESSES` | `1` | Max concurrent nfdump processes |
+| `NFCAPD_TZ` | _(PHP default TZ)_ | Timezone nfcapd uses when writing filenames. Set this when nfcapd runs on a host with a non-UTC local time (bare-metal) and the container runs `TZ=UTC`. E.g. `Europe/Berlin`. Without this, epoch timestamps in RRD and graphs will be off by the UTC offset. |
 | `NFSEN_MAX_STATS_WINDOW` | `0` (unlimited) | Maximum time window in **seconds** for Statistics queries. Queries spanning a wider range are silently clamped to this value (keeping the end time). Set to e.g. `604800` (7 days) to protect against runaway aggregation queries. `0` disables the cap. Can also be set via `general.max_stats_window` in `settings.php`. |
 
 ### Import
@@ -114,6 +115,8 @@ NetBox lookup is disabled when either value is empty.
 ## nfcapd setup
 
 nfsen-ng reads files produced by nfdump's capture daemon. Example nfcapd invocation:
+
+> **Timezone note:** nfcapd writes filenames using the host's local time (`nfcapd.YYYYMMDDHHII`). If nfsen-ng runs in a Docker container with `TZ=UTC` but nfcapd runs on the bare-metal host in a different timezone (e.g. CEST/UTC+2), set `NFCAPD_TZ` to the host's timezone so nfsen-ng parses filenames correctly. Without it, all RRD timestamps and chart labels will be off by the UTC offset.
 
 ```bash
 nfcapd -z -S 1 -T all -l /var/nfdump/profiles-data/live/<source> -p <port>
